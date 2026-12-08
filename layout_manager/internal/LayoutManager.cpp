@@ -79,6 +79,61 @@ void LayoutManager::registerFont(const juce::String& fontName, const void* fontD
     }
 }
 
+void LayoutManager::registerImage (const juce::String& name, const void* imageData, size_t imageDataSize)
+{
+    auto image = juce::ImageFileFormat::loadFrom (imageData, imageDataSize);
+    if (image.isValid())
+        registeredImages[name] = image;
+    else
+        DBG ("LayoutManager: Failed to register image: " + name);
+}
+
+void LayoutManager::setTheme (const juce::String& themeName)
+{
+    theme = themeName;
+    if (sourceXml != nullptr)
+        loadFromXml (*sourceXml);
+}
+
+juce::String LayoutManager::getTheme() const
+{
+    return theme.isNotEmpty() ? theme : layoutTree.getProperty ("defaultTheme").toString();
+}
+
+void LayoutManager::applyTheme (juce::ValueTree& node, const juce::String& themeName)
+{
+    // "a|b": any of; "!a": not a (as state="...").
+    const auto matches = [&themeName] (const juce::String& spec)
+    {
+        for (const auto& token : juce::StringArray::fromTokens (spec, "|", ""))
+        {
+            const auto t = token.trim();
+            if (t.startsWithChar ('!') ? t.substring (1) != themeName : t == themeName)
+                return true;
+        }
+        return false;
+    };
+    for (int i = 0; i < node.getNumChildren();)
+    {
+        auto child = node.getChild (i);
+        if (child.hasType ("Theme"))
+        {
+            if (matches (child.getProperty ("name").toString()))
+                for (int p = 0; p < child.getNumProperties(); ++p)
+                    if (const auto id = child.getPropertyName (p); id.toString() != "name")
+                        node.setProperty (id, child.getProperty (id), nullptr);
+            node.removeChild (i, nullptr);
+        }
+        else if (child.hasProperty ("theme") && ! matches (child.getProperty ("theme").toString()))
+            node.removeChild (i, nullptr);
+        else
+        {
+            applyTheme (child, themeName);
+            ++i;
+        }
+    }
+}
+
 // Create a juce::FontOptions from XML element attributes using JUCE 8 FontOptions API
 juce::FontOptions LayoutManager::createFontFromElement(const juce::ValueTree& elementData) const
 {
@@ -182,6 +237,9 @@ bool LayoutManager::loadFromXml(const juce::XmlElement& xmlData)
         return false;
     }
     
+    // Kept for setTheme (copied first: xmlData may be sourceXml itself).
+    auto source = std::make_unique<juce::XmlElement> (xmlData);
+
     // Clear existing layout data
     layoutTree.removeListener (this);
     paintedEffects.clear();
@@ -202,6 +260,8 @@ bool LayoutManager::loadFromXml(const juce::XmlElement& xmlData)
         layoutLoaded = layoutTree.isValid();
         if (layoutLoaded)
         {
+            sourceXml = std::move (source);
+            applyTheme (layoutTree, getTheme());
             layoutTree.addListener (this);
             applyLayout();
             repaintEffects();

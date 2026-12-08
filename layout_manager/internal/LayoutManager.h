@@ -53,6 +53,19 @@ public:
     // fontData: pointer to font binary data
     // fontDataSize: size of font binary data
     void registerFont(const juce::String& fontName, const void* fontData, size_t fontDataSize);
+
+    // Image registration: images painted by Image elements (image="name").
+    void registerImage (const juce::String& name, const void* imageData, size_t imageDataSize);
+    std::map<juce::String, juce::Image> registeredImages;
+
+    // Themes. While a theme is active, an element with theme="dark" (or
+    // "dark|light", "!dark") exists only if it matches, and a
+    // <Theme name="dark" attr="..."/> child sets its parent's attributes.
+    // Applied when the layout loads; the active theme is the one set here,
+    // else the JUCELayout element's defaultTheme. setTheme reloads the layout
+    // (call applyResize / repaint afterwards, as after a hot reload).
+    void setTheme (const juce::String& themeName);
+    juce::String getTheme() const;
     
     // Create a juce::FontOptions from XML element attributes (fontName, fontSize, fontType)
     // Uses registered fonts if available, otherwise falls back to system fonts
@@ -148,6 +161,10 @@ private:
     void paintGroup (juce::Graphics&, const juce::ValueTree&, const LMPaintContext&);
     void paintTicks (juce::Graphics&, const juce::ValueTree&);
     void paintConicStripes (juce::Graphics&, const juce::ValueTree&);
+    void paintImage (juce::Graphics&, const juce::ValueTree&);
+    static void applyTheme (juce::ValueTree&, const juce::String& theme);
+    juce::String theme;
+    std::unique_ptr<juce::XmlElement> sourceXml; // as loaded, before the theme
     static bool hasEffects (const juce::ValueTree&);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LayoutManager)

@@ -70,6 +70,8 @@ void LayoutManager::paintElement (juce::Graphics& g, const juce::ValueTree& node
         paintTicks (g, node);
     else if (type == "ConicStripes")
         paintConicStripes (g, node);
+    else if (type == "Image")
+        paintImage (g, node);
 }
 
 void LayoutManager::paintGroup (juce::Graphics& g, const juce::ValueTree& node, const LMPaintContext& context)
@@ -191,6 +193,35 @@ std::optional<juce::ColourGradient> LayoutManager::createFillGradient (const juc
     if (stops.back().position < 1.0)
         gradient.addColour (stops.back().position, stops.back().colour);
     return gradient;
+}
+
+void LayoutManager::paintImage (juce::Graphics& g, const juce::ValueTree& node)
+{
+    const auto found = registeredImages.find (node.getProperty ("image").toString());
+    if (found == registeredImages.end() || ! found->second.isValid())
+        return;
+    const auto& image = found->second;
+    const juce::Rectangle<float> bounds (prop (node, "x", 0.0f) * scaling, prop (node, "y", 0.0f) * scaling,
+                                         prop (node, "width", 0.0f) * scaling, prop (node, "height", 0.0f) * scaling);
+    const float opacity = juce::jlimit (0.0f, 1.0f, prop (node, "opacity", 1.0f));
+    if (bounds.isEmpty() || opacity <= 0.0f)
+        return;
+
+    // An image fill repeats the image across the path: one tile is the image
+    // under this transform.
+    const float iw = (float) image.getWidth(), ih = (float) image.getHeight();
+    const float tileWidth = prop (node, "tileWidth", 0.0f) * scaling;
+    const float tileHeight = prop (node, "tileHeight", 0.0f) * scaling;
+    const juce::Point<float> tile = tileWidth > 0.0f ? juce::Point<float> (tileWidth, tileHeight > 0.0f ? tileHeight : tileWidth * ih / iw)
+                                                     : juce::Point<float> (bounds.getWidth(), bounds.getHeight());
+    juce::FillType fill (image, juce::AffineTransform::scale (tile.x / iw, tile.y / ih).translated (bounds.getX(), bounds.getY()));
+    fill.setOpacity (opacity);
+
+    juce::Graphics::ScopedSaveState save (g);
+    g.setFillType (fill);
+    juce::Path area;
+    area.addRoundedRectangle (bounds, prop (node, "cornerRadius", 0.0f) * scaling);
+    g.fillPath (area);
 }
 
 //==============================================================================

@@ -299,6 +299,27 @@ Controls drawn entirely from their children:
 APVTS attachments work. States: `on`/`off` (toggle state), `over`, `down`,
 `disabled`. `interactive="false"` makes a StateButton a display (an LED).
 
+Images: `layout.registerImage ("grain", data, size)`, then
+`<Image image="grain" x y width height cornerRadius opacity tileWidth tileHeight/>`
+stretches the image over the box, or tiles it from the box's origin at
+`tileWidth` x `tileHeight` (height defaults to the image's aspect).
+
+Themes: `layout.setTheme ("dark")` reloads the layout for that theme (else
+`<JUCELayout defaultTheme="dark">` applies). Any element with `theme="dark"`
+(or `"dark|light"`, `"!dark"`) exists only in a matching theme, and a
+`<Theme name="dark" .../>` child sets its parent's attributes in that theme:
+
+```xml
+<AutoLabel name="title" fillColour="#ff1c1c1a" ...>
+  <Theme name="dark" fillColour="#ffdad8cf"/>
+</AutoLabel>
+<Group theme="dark"> ... </Group>
+```
+
+Elements are pruned and attributes set when the layout loads, so code reads
+the themed tree as usual; after `setTheme`, re-apply bounds and styles as after
+a hot reload (which keeps the theme).
+
 Hot reload: `LMLayoutFileWatcher watcher (layout, file, [this] { /* applyResize, repaint, re-read styles */ });`
 polls the file and reloads it on change; an unparseable file is ignored until
 the next save.

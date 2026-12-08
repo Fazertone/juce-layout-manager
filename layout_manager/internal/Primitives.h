@@ -15,8 +15,14 @@
 //                 majorLength, strokeColour, strokeWeight.
 //   ConicStripes  alternating wedges filling the ellipse x y width height:
 //                 segments, colourA, colourB, startAngle.
+//   Image         a registered image (LayoutManager::registerImage) named by
+//                 image, filling x y width height (rounded by cornerRadius):
+//                 stretched, or tiled from the element's origin at tileWidth
+//                 x tileHeight (tileHeight defaults to the image's aspect);
+//                 opacity.
 // Any painted element may carry state="on" (or "!on", or "on|over"): it is
-// painted only when the paint context's states match.
+// painted only when the paint context's states match. Any element may carry
+// theme="dark" and <Theme> children (see LayoutManager::setTheme).
 //
 // Line also takes dashPattern="6,4" (layout units).
 // Rectangle and Ellipse also take fill-gradient-angle (CSS linear-gradient
